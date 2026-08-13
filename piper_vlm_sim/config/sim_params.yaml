@@ -1,0 +1,7 @@
+# MuJoCo 仿真参数
+mujoco_sim:
+  ros__parameters:
+    use_viewer: true
+    render_width: 640
+    render_height: 480
+    control_rate: 100.0

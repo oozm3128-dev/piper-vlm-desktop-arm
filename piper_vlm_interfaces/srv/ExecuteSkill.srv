@@ -1,0 +1,4 @@
+# 执行技能服务
+piper_vlm_interfaces/TaskStep step
+---
+piper_vlm_interfaces/SkillResult result

@@ -1,0 +1,36 @@
+# ---- ROS 2 build artifacts ----
+build/
+install/
+log/
+*.log
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# ---- VLA models / weights (large binaries) ----
+vla_models/
+*.pth
+*.pt
+*.safetensors
+*.bin
+*.onnx
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Backup / temp ----
+*.bak
+*.bak.*
+*~
+
+# ---- Local secrets ----
+.env
+*.key
+*api_key*
