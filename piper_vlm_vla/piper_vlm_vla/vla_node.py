@@ -108,10 +108,17 @@ class VLANode(Node):
 
     # === 模型加载 ===
     def _load_model(self):
+        # trust_remote_code=True 仅用于加载可信的 OpenVLA 官方模型权重，
+        # 不要用于来源不明的模型，避免执行任意代码。
+        if not self.model_path:
+            self.get_logger().warn("VLA model_path 为空，跳过模型加载（standby 模式）")
+            self._publish_status("VLA standby (no model_path)")
+            return
         import torch
         from transformers import AutoProcessor, AutoModelForVision2Seq, BitsAndBytesConfig
         try:
             self.get_logger().info(f"Loading OpenVLA from {self.model_path} ...")
+            # trust_remote_code=True：仅限加载可信官方模型，勿用于不明来源权重
             self.processor = AutoProcessor.from_pretrained(
                 self.model_path, trust_remote_code=True)
             bnb = BitsAndBytesConfig(
@@ -122,7 +129,7 @@ class VLANode(Node):
             )
             self.vla = AutoModelForVision2Seq.from_pretrained(
                 self.model_path,
-                trust_remote_code=True,
+                trust_remote_code=True,  # 仅限可信官方模型
                 quantization_config=bnb,
                 device_map={"": 0},
                 attn_implementation="eager",
@@ -133,7 +140,7 @@ class VLANode(Node):
             self._publish_status("VLA model ready")
         except Exception as e:
             self.get_logger().error(f"VLA model load FAILED: {type(e).__name__}: {e}")
-            self._publish_status(f"VLA load FAILED: {e}")
+            self._publish_status("VLA load FAILED")
 
     # === 回调 ===
     def image_cb(self, msg):
@@ -184,7 +191,7 @@ class VLANode(Node):
         except Exception as e:
             import traceback
             self.get_logger().error(f"VLA inference FAILED: {type(e).__name__}: {e}")
-            self._publish_status(f"VLA FAILED: {e}")
+            self._publish_status("VLA inference FAILED")
             traceback.print_exc()
         finally:
             self._infer_lock.release()
