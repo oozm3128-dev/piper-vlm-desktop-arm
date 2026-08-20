@@ -14,14 +14,13 @@ known object positions and keyword matching.
 import json
 import base64
 import re
+import os
 import rclpy
 from rclpy.node import Node
 import requests
 import threading
 import concurrent.futures
 import time as _time
-import urllib3
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 import numpy as np
 import cv2
 
@@ -103,6 +102,8 @@ If you cannot find the object, return: {{"name": "none", "bbox_2d": [0, 0, 0, 0]
         self.declare_parameter("model", "qwen-vl-max")
 
         self.api_key = self.get_parameter("api_key").value
+        if not self.api_key:
+            self.api_key = os.environ.get("DASHSCOPE_API_KEY", "")
         self.api_url = self.get_parameter("api_url").value
         self.model = self.get_parameter("model").value
 
@@ -237,7 +238,7 @@ If you cannot find the object, return: {{"name": "none", "bbox_2d": [0, 0, 0, 0]
                 else:
                     self.get_logger().warn("VLM visual detection returned no target")
             except Exception as e:
-                self.get_logger().warn(f"VLM visual detection failed ({type(e).__name__}: {e})")
+                self.get_logger().warn(f"VLM 调用失败: {type(e).__name__}: {e}")
 
         # Try VLM API for task planning, fall back to hardcoded plan on failure
         task_plan = None
@@ -251,7 +252,7 @@ If you cannot find the object, return: {{"name": "none", "bbox_2d": [0, 0, 0, 0]
                 self._publish_status(f"VLM plan ready: {len(task_plan.steps)} steps")
             except Exception as e:
                 self.get_logger().warn(
-                    f"VLM planning failed ({type(e).__name__}: {e}), using fallback plan"
+                    f"VLM 调用失败: {type(e).__name__}: {e}, using fallback plan"
                 )
                 task_plan = None
 
@@ -311,8 +312,7 @@ If you cannot find the object, return: {{"name": "none", "bbox_2d": [0, 0, 0, 0]
         # 仅当坐标有效：z 在桌面附近 (0.5-1.2)，x/y 在工作空间 (-0.6..0.6)
         # 演示开关：PIPER_USE_TRUTH_COORDS=1 时跳过感知坐标（感知对部分物体
         # 定位抖动大，演示场景直接用真值表保证抓取稳定）
-        import os as _os
-        if _os.environ.get("PIPER_USE_TRUTH_COORDS", "0") == "1":
+        if os.environ.get("PIPER_USE_TRUTH_COORDS", "0") == "1":
             self.get_logger().info(
                 "[Planner] PIPER_USE_TRUTH_COORDS=1, using truth table coords")
             src = None
@@ -754,7 +754,7 @@ If you cannot find the object, return: {{"name": "none", "bbox_2d": [0, 0, 0, 0]
         try:
             response = requests.post(
                 self.api_url, headers=headers, json=payload,
-                timeout=(5, 20), verify=False
+                timeout=(5, 20)
             )
             self.get_logger().info(f"HTTP response status: {response.status_code}")
             response.raise_for_status()
@@ -765,10 +765,10 @@ If you cannot find the object, return: {{"name": "none", "bbox_2d": [0, 0, 0, 0]
             self.get_logger().error("VLM API read timeout (20s)")
             raise
         except requests.exceptions.ConnectionError as e:
-            self.get_logger().error(f"VLM API connection error: {e}")
+            self.get_logger().error(f"VLM 调用失败 (ConnectionError): {e}")
             raise
         except Exception as e:
-            self.get_logger().error(f"VLM API request error: {type(e).__name__}: {e}")
+            self.get_logger().error(f"VLM 调用失败: {type(e).__name__}: {e}")
             raise
 
         result = response.json()

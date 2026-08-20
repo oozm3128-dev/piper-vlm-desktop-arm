@@ -241,7 +241,8 @@ class SkillExecutorNode(Node):
             else:
                 self._publish_status(f"Task interrupted: {result.message}")
         except Exception as e:
-            self._publish_status(f"Task error: {e}")
+            self.get_logger().error(f"Task error: {type(e).__name__}: {e}")
+            self._publish_status("Task error")
         finally:
             with self._exec_lock:
                 self.is_executing = False
@@ -267,7 +268,8 @@ class SkillExecutorNode(Node):
             result.message = f"{step.skill} executed successfully"
         except Exception as e:
             result.success = False
-            result.message = str(e)
+            self.get_logger().error(f"Step {step.skill} failed: {type(e).__name__}: {e}")
+            result.message = "执行失败"
         result.execution_time = float(time.time() - start_time)
         self.result_pub.publish(result)
         return result

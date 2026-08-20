@@ -172,14 +172,6 @@ class PerceptionNode(Node):
         except Exception as e:
             self.get_logger().warn(f"grasp mask decode err: {e}")
 
-    def grasp_mask_callback(self, msg):
-        """缓存可抓取物体 mask（mono8, 255=物体区域）"""
-        try:
-            mask = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width)
-            self.grasp_mask = mask > 0
-        except Exception as e:
-            self.get_logger().warn(f"grasp mask decode err: {e}")
-
     def depth_callback(self, msg):
         # 手动转换 Depth Image -> numpy array
         self.latest_depth = np.frombuffer(

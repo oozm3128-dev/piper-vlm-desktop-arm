@@ -6,6 +6,8 @@ Always runs color-based detection in parallel (since MuJoCo geometries
 are misclassified by YOLO), then merges results with color labels
 taking priority. VLM fallback is used as last resort.
 """
+import os
+import tempfile
 import numpy as np
 import cv2
 from ultralytics import YOLO
@@ -237,11 +239,12 @@ class YOLODetector:
                 # Also sample the actual object regions from YOLO bboxes
                 # This would require the bboxes but we don't have them here
                 # Save a debug image
-                cv2.imwrite("/tmp/color_debug_rgb.png", cv2.cvtColor(rgb_image, cv2.COLOR_RGB2BGR))
-                cv2.imwrite("/tmp/color_debug_hsv_h.png", hsv[:, :, 0])
-                cv2.imwrite("/tmp/color_debug_hsv_s.png", hsv[:, :, 1])
-                cv2.imwrite("/tmp/color_debug_hsv_v.png", hsv[:, :, 2])
-                print("[YOLODetector] Debug: saved debug images to /tmp/color_debug_*.png")
+                debug_dir = tempfile.gettempdir()
+                cv2.imwrite(os.path.join(debug_dir, "color_debug_rgb.png"), cv2.cvtColor(rgb_image, cv2.COLOR_RGB2BGR))
+                cv2.imwrite(os.path.join(debug_dir, "color_debug_hsv_h.png"), hsv[:, :, 0])
+                cv2.imwrite(os.path.join(debug_dir, "color_debug_hsv_s.png"), hsv[:, :, 1])
+                cv2.imwrite(os.path.join(debug_dir, "color_debug_hsv_v.png"), hsv[:, :, 2])
+                print(f"[YOLODetector] Debug: saved debug images to {debug_dir}/color_debug_*.png")
             except Exception as e:
                 print(f"[YOLODetector] Debug save failed: {e}")
 

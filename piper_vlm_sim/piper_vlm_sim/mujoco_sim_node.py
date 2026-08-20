@@ -188,7 +188,6 @@ class MujocoSimNode(Node):
         self.image_pub = self.create_publisher(Image, "camera/image_raw", 10)
         self.depth_pub = self.create_publisher(Image, "camera/depth", 10)
         self.grasp_mask_pub = self.create_publisher(Image, "camera/graspable_mask", 10)
-        self.grasp_mask_pub = self.create_publisher(Image, "camera/graspable_mask", 10)
         self.camera_info_pub = self.create_publisher(CameraInfo, "camera/camera_info", 10)
         # Overhead camera publishers (for GUI dual-view)
         self.viewer_image_pub = self.create_publisher(Image, "camera/viewer/image_raw", 10)
@@ -395,7 +394,7 @@ class MujocoSimNode(Node):
             self.get_logger().error(f"[IK] Thread crashed: {e}")
             import traceback
             self.get_logger().error(traceback.format_exc())
-            self._publish_ik_status("IK_ERROR:" + str(e)[:50])
+            self._publish_ik_status("IK_ERROR")
 
     def _ik_cartesian_path(self, target_pos, target_quat=None):
         """Cartesian-linear IK: interpolate position in a straight line,
@@ -493,7 +492,7 @@ class MujocoSimNode(Node):
             self.get_logger().error(f"[IK] Cartesian path crashed: {e}")
             import traceback
             self.get_logger().error(traceback.format_exc())
-            self._publish_ik_status("IK_ERROR:" + str(e)[:50])
+            self._publish_ik_status("IK_ERROR")
     def _compute_ik_weighted(self, target_pos, target_quat, w_rot=0.3,
                              max_iters=800, tol_p=0.003, tol_r=0.05,
                              q_init=None):
@@ -1159,44 +1158,6 @@ class MujocoSimNode(Node):
                 # 保持吸附：物体跟随 link6
                 self._sync_attached_to_link6()
             return
-
-        # 吸附条件：夹爪闭合 + link6 在物体上方（水平距离小）
-        # 用 link6 位置判定（不依赖指尖精确对准，因为指尖方向受 IK 构型影响）
-        if gripper > 0.012:
-            return  # 夹爪未闭合
-
-        if self.link6_body_id is None:
-            return
-        l6_pos = self.data.xpos[self.link6_body_id].copy()
-
-        # 遍历所有物体（freejoint），检查 link6 是否在物体上方附近
-        for obj_name in ["bottle", "cup", "apple", "can", "book", "red_ball"]:
-            try:
-                bid = self.model.body(obj_name).id
-            except Exception:
-                continue
-            obj_pos = self.data.xpos[bid]
-            dx = obj_pos[0] - l6_pos[0]
-            dy = obj_pos[1] - l6_pos[1]
-            dist = (dx*dx + dy*dy) ** 0.5
-            # link6 高于物体（末端在物体上方抓取）
-            dz = l6_pos[2] - obj_pos[2]
-            if dist < self.attach_grasp_radius and 0.0 < dz < 0.30:
-                # 吸附！记录相对 link6 位姿
-                rot_mat = self.data.xmat[self.link6_body_id].reshape(3, 3)
-                l6_rot = R.from_matrix(rot_mat)
-                rel_pos = l6_rot.inv().apply(obj_pos - l6_pos)
-                qpos_adr = self.model.jnt_qposadr[self.model.joint(obj_name + "_joint").id]
-                rel_quat = R.from_quat(self.data.qpos[qpos_adr + 3: qpos_adr + 7])
-                self.attached_body = obj_name
-                self.attached_joint_qpos = qpos_adr
-                self.attached_joint_dof = self.model.jnt_dofadr[self.model.joint(obj_name + "_joint").id]
-                self.attach_rel_pos = rel_pos
-                self.attach_rel_quat = rel_quat
-                self.get_logger().info(
-                    f"Grasp attached: {obj_name} at ({obj_pos[0]:.3f},{obj_pos[1]:.3f},{obj_pos[2]:.3f}) "
-                    f"dist={dist:.3f} dz={dz:.3f} gripper={gripper:.4f}")
-                return
 
     def _find_body_id(self, name):
         """按名称查找 body id"""
