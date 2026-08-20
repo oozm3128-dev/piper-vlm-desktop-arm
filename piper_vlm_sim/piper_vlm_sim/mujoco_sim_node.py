@@ -395,7 +395,7 @@ class MujocoSimNode(Node):
             self.get_logger().error(f"[IK] Thread crashed: {e}")
             import traceback
             self.get_logger().error(traceback.format_exc())
-            self._publish_ik_status("IK_ERROR:" + str(e)[:50])
+            self._publish_ik_status("IK_ERROR")
 
     def _ik_cartesian_path(self, target_pos, target_quat=None):
         """Cartesian-linear IK: interpolate position in a straight line,
@@ -493,7 +493,7 @@ class MujocoSimNode(Node):
             self.get_logger().error(f"[IK] Cartesian path crashed: {e}")
             import traceback
             self.get_logger().error(traceback.format_exc())
-            self._publish_ik_status("IK_ERROR:" + str(e)[:50])
+            self._publish_ik_status("IK_ERROR")
     def _compute_ik_weighted(self, target_pos, target_quat, w_rot=0.3,
                              max_iters=800, tol_p=0.003, tol_r=0.05,
                              q_init=None):
