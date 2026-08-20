@@ -52,17 +52,9 @@ def _detect_font():
                 print(f"[ControlPanel] Using CJK font: {f}")
                 return f
 
-    print("[ControlPanel] No CJK font found, attempting to install...")
-    import subprocess
-    try:
-        subprocess.run(
-            ["sudo", "apt-get", "install", "-y", "fonts-noto-cjk"],
-            capture_output=True, timeout=60
-        )
-        subprocess.run(["fc-cache", "-fv"], capture_output=True, timeout=10)
-        print("[ControlPanel] CJK font installed. Please restart the panel.")
-    except Exception as e:
-        print(f"[ControlPanel] Font install failed: {e}")
+    print("[ControlPanel] No CJK font found. Please install a CJK font manually, e.g.:")
+    print("    sudo apt-get install fonts-noto-cjk")
+    print("[ControlPanel] Using default font for now.")
     return "TkDefaultFont"
 
 FONT_CJK = _detect_font()
@@ -171,7 +163,8 @@ class VLM:
         except requests.exceptions.Timeout:
             return {"message": "API timeout, retry.", "command": ""}
         except Exception as e:
-            return {"message": f"API error: {e}", "command": ""}
+            print(f"[ControlPanel] VLM API error: {e}")
+            return {"message": "VLM 调用失败", "command": ""}
 
     def _parse(self, raw):
         """Parse VLM response, handling various formats and encoding issues."""
