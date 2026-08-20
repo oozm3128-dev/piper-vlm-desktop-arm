@@ -92,9 +92,10 @@ ros2 run piper_vlm_bringup send_command "把罐子放到原位"
 带 VLM 规划启动（可选）：
 
 ```bash
+# 先设置 DASHSCOPE_API_KEY 环境变量，节点会自动读取
 export DASHSCOPE_API_KEY=your_key_here
 ros2 launch piper_vlm_bringup system_moveit.launch.py use_viewer:=true \
-    api_key:=${DASHSCOPE_API_KEY} vla_model_path:=/path/to/openvla-7b
+    vla_model_path:=/path/to/openvla-7b
 ```
 
 ## 测试

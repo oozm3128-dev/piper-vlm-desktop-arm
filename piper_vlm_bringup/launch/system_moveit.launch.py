@@ -13,10 +13,6 @@ from moveit_configs_utils import MoveItConfigsBuilder
 
 
 def launch_with_moveit(context, *args, **kwargs):
-    api_key = LaunchConfiguration('api_key').perform(context)
-    if not api_key:
-        api_key = os.environ.get('DASHSCOPE_API_KEY', '')
-
     use_viewer = LaunchConfiguration('use_viewer').perform(context)
     use_rviz = LaunchConfiguration('use_rviz').perform(context)
     use_perception = LaunchConfiguration('use_perception').perform(context)
@@ -114,7 +110,6 @@ def launch_with_moveit(context, *args, **kwargs):
                 'model_path': model_path,
                 'confidence': 0.3,
                 'detection_rate': 1.0,
-                'vlm_api_key': api_key,
                 'vlm_api_url': 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
                 'vlm_model': 'qwen-vl-max',
             }],
@@ -127,7 +122,6 @@ def launch_with_moveit(context, *args, **kwargs):
         name='vlm_planner',
         output='screen',
         parameters=[{
-            'api_key': api_key,
             'api_url': 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
             'model': 'qwen-vl-max',
         }],
@@ -183,8 +177,6 @@ def launch_with_moveit(context, *args, **kwargs):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('api_key', default_value='',
-            description='DashScope API Key'),
         DeclareLaunchArgument('use_viewer', default_value='false',
             description='Start MuJoCo viewer window'),
         DeclareLaunchArgument('use_rviz', default_value='false',
